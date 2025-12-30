@@ -1,0 +1,822 @@
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\main
+                    -.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include <AT89X51.H>
+   2          #include <INTRINS.H>
+   3          
+   4          // DINH NGHIA 1 SO CONG
+   5          #define sda P1_1
+   6          #define scl P1_0
+   7          #define buzzer P1_2 
+   8          #define rs P3_7
+   9          #define rw P3_6
+  10          #define en P3_5
+  11          #define menu P3_2
+  12          #define tang P3_1
+  13          #define giam P3_0
+  14          #define congLCD P2
+  15          #define D7 P2_7
+  16          
+  17          unsigned char *rtc[]={"0","1","2","3","4","5","6","7","8","9"};
+  18          unsigned char *day[]={"CNhat","Thu 2","Thu 3","Thu 4","Thu 5","Thu 6","Thu 7"};
+  19          unsigned char giatrikhoitao_rtc[8];
+  20          
+  21          
+  22          unsigned char a_gio, a_phut, a_ngay, a_thang; 
+  23          
+  24           /**********************************************************************************/
+  25           
+  26          void busy()
+  27          {
+  28   1        D7=1;
+  29   1        rs=0;
+  30   1        rw=1;
+  31   1        while(D7!=0)
+  32   1        {
+  33   2          en=0;
+  34   2          en=1;
+  35   2        }
+  36   1      }
+  37          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+  38          void ghilenhLCD(unsigned char x)
+  39          {
+  40   1        busy();
+  41   1        congLCD=x;  
+  42   1        rs=0; 
+  43   1        rw=0; 
+  44   1        en=1;  
+  45   1        en=0;   
+  46   1      }
+  47          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+  48          void khoitaoLCD(void)
+  49          {
+  50   1        ghilenhLCD(0X38);       
+  51   1        ghilenhLCD(0X0C);       
+  52   1        ghilenhLCD(0X01);       
+  53   1        ghilenhLCD(0X06);       
+  54   1      }
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 2   
+
+  55          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+  56          void ghi_kytu(unsigned char value)
+  57          {
+  58   1        busy();
+  59   1        congLCD=value;
+  60   1        rs=1;
+  61   1        rw=0;
+  62   1        en=1;
+  63   1        en=0;
+  64   1      }
+  65          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+  66          void ghi_chuoi(unsigned char *string)
+  67          {
+  68   1        unsigned char i;
+  69   1        for(i=0;string[i]!='\0';i++)
+  70   1          ghi_kytu(string[i]);
+  71   1      }
+  72          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+  73          
+  74          void ghiso(unsigned char a)
+  75          {
+  76   1        unsigned char i;
+  77   1        if(a > 99) a = 99;
+  78   1        
+  79   1        i=a/10;
+  80   1        ghi_chuoi(rtc[i]);
+  81   1        i=a%10;
+  82   1        ghi_chuoi(rtc[i]);
+  83   1      }
+  84          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+  85          void hienthi_dulieu_rtc(unsigned char x)
+  86          {
+  87   1        unsigned char temp;
+  88   1        temp = x/16;
+  89   1        ghi_chuoi(rtc[temp]);
+  90   1        temp = x%16;
+  91   1        ghi_chuoi(rtc[temp]);
+  92   1      }
+  93          
+  94          /**********************************************************************************/
+  95          void start_rtc(void) 
+  96          {                
+  97   1        scl=1;
+  98   1        sda=1;  
+  99   1        _nop_();
+ 100   1        _nop_();
+ 101   1        sda=0;
+ 102   1        scl=0;
+ 103   1      }
+ 104          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+ 105          void stop_rtc(void)             
+ 106          {               
+ 107   1        sda=0;
+ 108   1        scl=1;
+ 109   1        _nop_();
+ 110   1        _nop_();
+ 111   1        sda=1;
+ 112   1      }
+ 113          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+ 114          void gui_rtc(unsigned char x)
+ 115          {   
+ 116   1        unsigned char i;    
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 3   
+
+ 117   1        for(i=0;i<8;i++)
+ 118   1        {
+ 119   2          sda=(x&0x80)? 1:0;  
+ 120   2          scl=1;                      
+ 121   2           _nop_();
+ 122   2           _nop_();           
+ 123   2          scl=0;
+ 124   2          x<<=1;              
+ 125   2        }
+ 126   1        sda = 1;
+ 127   1        scl=1;             
+ 128   1        _nop_();
+ 129   1        _nop_();
+ 130   1        scl=0;
+ 131   1      }
+ 132          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+ 133          unsigned char nhan_rtc(void)
+ 134          {   
+ 135   1        unsigned char Data=0,i; 
+ 136   1        sda = 1;  
+ 137   1        for(i=0;i<8;i++) 
+ 138   1        {
+ 139   2          scl=1; 
+ 140   2          Data<<=1;
+ 141   2          if(sda) Data|=1; 
+ 142   2          scl=0;
+ 143   2          }   
+ 144   1        sda=1;  
+ 145   1        scl=1; 
+ 146   1        _nop_();
+ 147   1        scl=0;
+ 148   1        _nop_();
+ 149   1        return Data;
+ 150   1      }
+ 151          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+ 152          char docdulieu(unsigned char diachi)
+ 153          {       
+ 154   1        unsigned char Data;
+ 155   1        start_rtc();
+ 156   1        gui_rtc(0xd0);
+ 157   1        gui_rtc(diachi);
+ 158   1        start_rtc();
+ 159   1        gui_rtc(0xd1); 
+ 160   1        Data=nhan_rtc();    
+ 161   1        stop_rtc();
+ 162   1        return Data;
+ 163   1      }
+ 164          
+ 165          void ghi_dulieu_rtc(unsigned char diachi, unsigned char dulieu)
+ 166          {
+ 167   1        start_rtc();
+ 168   1        gui_rtc(0xd0);
+ 169   1        gui_rtc(diachi);
+ 170   1        gui_rtc(dulieu);
+ 171   1        stop_rtc();
+ 172   1      }
+ 173          
+ 174          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+ 175          void ghivaoDS1307(void)
+ 176          {
+ 177   1        unsigned char t;
+ 178   1        for(t=0;t<9;t++)
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 4   
+
+ 179   1        {
+ 180   2          start_rtc();
+ 181   2          gui_rtc(0xd0);
+ 182   2          gui_rtc(t);
+ 183   2          gui_rtc(giatrikhoitao_rtc[t]);
+ 184   2          stop_rtc();
+ 185   2        }
+ 186   1      }
+ 187          
+ 188          
+ 189          /**********************************************************************************/
+ 190            
+ 191          void hienthi_rtc(void)                                                          
+ 192          {
+ 193   1        ghilenhLCD(0xca);   
+ 194   1        hienthi_dulieu_rtc(docdulieu(0)); 
+ 195   1        ghilenhLCD(0xc7);  
+ 196   1        hienthi_dulieu_rtc(docdulieu(1)); 
+ 197   1        ghi_kytu(':');
+ 198   1        ghilenhLCD(0xc4);  
+ 199   1        hienthi_dulieu_rtc(docdulieu(2)); 
+ 200   1        ghi_kytu(':');
+ 201   1        ghilenhLCD(0x80); 
+ 202   1        ghi_chuoi(day[docdulieu(3)-1]);  
+ 203   1        ghi_kytu(',');
+ 204   1        ghilenhLCD(0x86); 
+ 205   1        hienthi_dulieu_rtc(docdulieu(4));
+ 206   1        ghi_kytu('-');  
+ 207   1        hienthi_dulieu_rtc(docdulieu(5));
+ 208   1        ghi_chuoi("-20");               
+ 209   1        hienthi_dulieu_rtc(docdulieu(6)); 
+ 210   1      }
+ 211          
+ 212          /**********************************************************************************/
+ 213          
+ 214          void delay(long time) // delay timer
+ 215          {               
+ 216   1        while(time--)
+ 217   1        {
+ 218   2          TMOD=0x01;// che do 16 bit khong tu nap lai
+ 219   2          TH0=0xFC;TL0=0x67; // 6*( 65536 - FC67+1)*(1/12000)=1000us =1ms
+ 220   2          TR0=1;
+ 221   2          while(TF0!=1){};
+ 222   2          TF0=0;
+ 223   2          TR0=0;
+ 224   2        }
+ 225   1      }
+ 226          
+ 227           /**********************************************************************************/
+ 228          
+ 229          unsigned char bcd_dec(unsigned char bcd)
+ 230          {
+ 231   1        return((bcd/16)*10+(bcd%16));   
+ 232   1      }
+ 233          
+ 234          unsigned char dec_bcd(unsigned char dec)
+ 235          {
+ 236   1        return((dec/10)*16+(dec%10));
+ 237   1      }
+ 238          //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+ 239          void caidat_rtc()
+ 240          {
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 5   
+
+ 241   1        unsigned char giay,phut,gio,thu,ngay,thang,nam;
+ 242   1        
+ 243   1        
+ 244   1        giay  = bcd_dec(docdulieu(0)&0x7f);
+ 245   1        phut  = bcd_dec(docdulieu(1));
+ 246   1        gio   = bcd_dec(docdulieu(2)& 0x3f);
+ 247   1        thu   = bcd_dec(docdulieu(3));
+ 248   1        ngay  = bcd_dec(docdulieu(4));
+ 249   1        thang = bcd_dec(docdulieu(5));
+ 250   1        nam   = bcd_dec(docdulieu(6));
+ 251   1        
+ 252   1        if(gio > 23) gio = 0;
+ 253   1        if(phut > 59) phut = 0;
+ 254   1        if(giay > 59) giay = 0;
+ 255   1        if(ngay > 31 || ngay == 0) ngay = 1;
+ 256   1        if(thang > 12 || thang == 0) thang = 1;
+ 257   1        if(nam > 99) nam = 24;
+ 258   1        
+ 259   1      //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+ 260   1        // CAI DAT GIO
+ 261   1        ghilenhLCD(1);
+ 262   1        ghi_chuoi("CHINH");
+ 263   1        ghi_chuoi(" GIO :");
+ 264   1        ghilenhLCD(0x0e);
+ 265   1        ghilenhLCD(0xc4);
+ 266   1        ghiso(gio);
+ 267   1        ghi_kytu(':');
+ 268   1        ghiso(phut);
+ 269   1        ghi_kytu(':');
+ 270   1        ghiso(giay);
+ 271   1        ghilenhLCD(0xC5);
+ 272   1        
+ 273   1        while(menu==0); 
+ 274   1        delay(200);     
+ 275   1        
+ 276   1          caidatgio:while(tang!=0 && giam!=0 && menu!=0);
+ 277   1        if(tang==0)
+ 278   1        {
+ 279   2          gio++;
+ 280   2          if(gio >= 24) gio=0; 
+ 281   2          ghilenhLCD(0xC4);
+ 282   2          ghiso(gio);
+ 283   2          ghilenhLCD(0xC5);
+ 284   2          delay(300);
+ 285   2          goto caidatgio; 
+ 286   2        }
+ 287   1        if(giam==0)
+ 288   1        {
+ 289   2          gio--;
+ 290   2          if(gio == 0xFF) gio=23; 
+ 291   2          ghilenhLCD(0xC4);
+ 292   2          ghiso(gio);
+ 293   2          ghilenhLCD(0xC5);
+ 294   2          delay(300);
+ 295   2          goto caidatgio;
+ 296   2        }
+ 297   1        while(menu==0); 
+ 298   1        delay(200);     
+ 299   1        
+ 300   1        ghilenhLCD(0xC8);
+ 301   1          caidatphut: while(tang!=0 && giam!=0 && menu!=0);
+ 302   1          if(tang==0)
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 6   
+
+ 303   1          {
+ 304   2          phut++;
+ 305   2          if(phut >= 60) phut=0; 
+ 306   2          ghilenhLCD(0xC7);
+ 307   2          ghiso(phut);
+ 308   2          ghilenhLCD(0x10);
+ 309   2          delay(300);
+ 310   2          goto caidatphut;
+ 311   2        }
+ 312   1        if(giam==0)
+ 313   1        {
+ 314   2          phut--;
+ 315   2          if(phut == 0xFF) phut=59;
+ 316   2          ghilenhLCD(0xC7);
+ 317   2          ghiso(phut);
+ 318   2          ghilenhLCD(0x10);
+ 319   2          delay(300);
+ 320   2          goto caidatphut;
+ 321   2        }
+ 322   1        while(menu==0); 
+ 323   1        delay(200);     
+ 324   1        
+ 325   1        ghilenhLCD(0xCB);
+ 326   1          caidatgiay: while(tang!=0 && giam!=0 && menu!=0);
+ 327   1        if(tang==0)
+ 328   1        {
+ 329   2          giay++;
+ 330   2          if(giay >= 60) giay=0; // FIX: >=
+ 331   2          ghilenhLCD(0xCA);
+ 332   2          ghiso(giay);
+ 333   2          ghilenhLCD(0xCB);
+ 334   2          delay(100);
+ 335   2          goto caidatgiay; 
+ 336   2        }
+ 337   1        if(giam==0)
+ 338   1        {
+ 339   2          giay--;
+ 340   2          if(giay == 0xFF) giay=59;
+ 341   2          ghilenhLCD(0xCA);
+ 342   2          ghiso(giay);
+ 343   2          ghilenhLCD(0xCB);
+ 344   2          delay(100);
+ 345   2          goto caidatgiay;
+ 346   2        }
+ 347   1      
+ 348   1       //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+ 349   1        // CAI DAT NGAY - THANG - NAM
+ 350   1        
+ 351   1        while(menu==0); 
+ 352   1        delay(200);     
+ 353   1        
+ 354   1        ghilenhLCD(1);
+ 355   1        ghi_chuoi("CHINH NGAY :");
+ 356   1        ghilenhLCD(0xc4);
+ 357   1        ghiso(ngay);
+ 358   1        ghi_kytu('-');
+ 359   1        ghiso(thang);
+ 360   1        ghi_chuoi("-20");
+ 361   1        ghiso(nam);
+ 362   1        ///////////////////////////////////////////////////
+ 363   1        ghilenhLCD(0xc5);
+ 364   1          caidatngay:while (tang!=0 && giam!=0 && menu!=0);
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 7   
+
+ 365   1        if(tang==0)
+ 366   1        {
+ 367   2          ngay++;
+ 368   2          
+ 369   2          if(ngay >= 32)  ngay=1; 
+ 370   2          ghilenhLCD(0xC4);
+ 371   2          ghiso(ngay);
+ 372   2          ghilenhLCD(0x10);
+ 373   2          delay(300);
+ 374   2          goto caidatngay;
+ 375   2        }
+ 376   1      
+ 377   1        if(giam==0)
+ 378   1        {
+ 379   2          ngay--;
+ 380   2          if(ngay == 0) ngay=31;
+ 381   2          ghilenhLCD(0xC4);
+ 382   2          ghiso(ngay);
+ 383   2          ghilenhLCD(0x10);
+ 384   2          delay(300);
+ 385   2          goto caidatngay;
+ 386   2        }
+ 387   1        while(menu==0); 
+ 388   1        delay(200);     
+ 389   1        
+ 390   1        ghilenhLCD(0xC8);
+ 391   1          caidatthang:while(tang!=0 && giam!=0 && menu!=0);
+ 392   1        if(tang==0)
+ 393   1        {
+ 394   2          thang++;
+ 395   2          if(thang >= 13) thang=1; 
+ 396   2          ghilenhLCD(0xC7);
+ 397   2          ghiso(thang);
+ 398   2          ghilenhLCD(0x10);
+ 399   2          delay(300);
+ 400   2          goto caidatthang;
+ 401   2        }
+ 402   1        if(giam==0)
+ 403   1        {
+ 404   2          thang--;
+ 405   2          if(thang == 0) thang=12;
+ 406   2          ghilenhLCD(0xC7);
+ 407   2          ghiso(thang);
+ 408   2          ghilenhLCD(0x10);
+ 409   2          delay(300);
+ 410   2          goto caidatthang;
+ 411   2        }
+ 412   1        while(menu==0); 
+ 413   1        delay(200);     
+ 414   1        
+ 415   1        ghilenhLCD(0xCD);
+ 416   1          caidatnam:while(tang!=0 && giam!=0 && menu!=0);
+ 417   1        if(tang==0)
+ 418   1        {
+ 419   2          nam++;
+ 420   2          if(nam >= 100) nam=0; 
+ 421   2          ghilenhLCD(0xCC);
+ 422   2          ghiso(nam);
+ 423   2          ghilenhLCD(0xCD);
+ 424   2          delay(300);
+ 425   2          goto caidatnam;
+ 426   2        }
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 8   
+
+ 427   1      
+ 428   1        if(giam==0)
+ 429   1        {
+ 430   2          nam--;
+ 431   2          if(nam == 0xFF) nam=99;
+ 432   2          ghilenhLCD(0xCC);
+ 433   2          ghiso(nam);
+ 434   2          ghilenhLCD(0xCD);
+ 435   2          delay(300);
+ 436   2          goto caidatnam; 
+ 437   2        }
+ 438   1      
+ 439   1      
+ 440   1       //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+ 441   1          // CAI DAT THU
+ 442   1        while(menu==0); 
+ 443   1        delay(200);     
+ 444   1        
+ 445   1        ghilenhLCD(1);
+ 446   1        ghi_chuoi("CHINH THU :");
+ 447   1        ghilenhLCD(0xc4);
+ 448   1        ghi_chuoi(day[thu-1]);
+ 449   1          caidatthu:while(tang!=0 && giam!=0 && menu!=0);
+ 450   1        if(tang==0)
+ 451   1        {   
+ 452   2          thu++;
+ 453   2          if(thu >= 8) thu=1; 
+ 454   2          ghilenhLCD(0xC4);
+ 455   2          ghi_chuoi(day[thu-1]);
+ 456   2          delay(300);
+ 457   2          goto caidatthu;
+ 458   2        }
+ 459   1        
+ 460   1        if(giam==0)
+ 461   1        {   
+ 462   2          thu--;
+ 463   2          if(thu == 0) thu=7;
+ 464   2          ghilenhLCD(0xC4);
+ 465   2          ghi_chuoi(day[thu-1]);
+ 466   2          delay(300);
+ 467   2          goto caidatthu;
+ 468   2        }
+ 469   1      
+ 470   1        while(menu==0); 
+ 471   1        delay(200);     
+ 472   1        
+ 473   1        ghilenhLCD(1);      
+ 474   1        ghilenhLCD(0x0C); 
+ 475   1        
+ 476   1        //day tgian vào rtc
+ 477   1        giatrikhoitao_rtc[0] = dec_bcd(giay);
+ 478   1        giatrikhoitao_rtc[1] = dec_bcd(phut);
+ 479   1        giatrikhoitao_rtc[2] = dec_bcd(gio);
+ 480   1        giatrikhoitao_rtc[3] = dec_bcd(thu);
+ 481   1        giatrikhoitao_rtc[4] = dec_bcd(ngay);
+ 482   1        giatrikhoitao_rtc[5] = dec_bcd(thang);
+ 483   1        giatrikhoitao_rtc[6] = dec_bcd(nam);
+ 484   1        giatrikhoitao_rtc[7] = 0x00;
+ 485   1        giatrikhoitao_rtc[8] = 'c';  
+ 486   1      
+ 487   1        ghivaoDS1307();
+ 488   1        ghilenhLCD(1);
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 9   
+
+ 489   1      }
+ 490          
+ 491          //==================================================================================//
+ 492          void caidat_baothuc(void)
+ 493          {
+ 494   1        //doc bao thuc rtc
+ 495   1        a_gio   = bcd_dec(docdulieu(0x09));
+ 496   1        a_phut  = bcd_dec(docdulieu(0x0A));
+ 497   1        a_ngay  = bcd_dec(docdulieu(0x0B));
+ 498   1        a_thang = bcd_dec(docdulieu(0x0C));
+ 499   1        
+ 500   1        if(a_gio > 23) a_gio = 0;
+ 501   1        if(a_phut > 59) a_phut = 0;
+ 502   1        if(a_ngay > 31) a_ngay = 0; 
+ 503   1        if(a_thang > 12) a_thang = 0; 
+ 504   1      
+ 505   1        ghilenhLCD(1);
+ 506   1        ghi_chuoi("CAI BAO THUC:");
+ 507   1        ghilenhLCD(0xC0); 
+ 508   1        ghiso(a_ngay); ghi_kytu('/'); ghiso(a_thang);
+ 509   1        ghi_kytu(' ');
+ 510   1        ghiso(a_gio); ghi_kytu(':'); ghiso(a_phut);
+ 511   1      
+ 512   1          ghilenhLCD(0x0E); 
+ 513   1      
+ 514   1        
+ 515   1        ghilenhLCD(0xC7); 
+ 516   1        
+ 517   1        while(menu==0); 
+ 518   1        delay(200);
+ 519   1        
+ 520   1        caidat_a_gio: while(tang!=0 && giam!=0 && menu!=0);
+ 521   1        if(tang==0) {
+ 522   2          a_gio++; if(a_gio >= 24) a_gio=0; 
+ 523   2          ghilenhLCD(0xC6); ghiso(a_gio); ghilenhLCD(0xC7);
+ 524   2          delay(300); goto caidat_a_gio;
+ 525   2        }
+ 526   1        if(giam==0) {
+ 527   2          a_gio--; if(a_gio == 0xFF) a_gio=23;
+ 528   2          ghilenhLCD(0xC6); ghiso(a_gio); ghilenhLCD(0xC7);
+ 529   2          delay(300); goto caidat_a_gio;
+ 530   2        }
+ 531   1      
+ 532   1        
+ 533   1        while(menu==0); 
+ 534   1        delay(200);     
+ 535   1        
+ 536   1        ghilenhLCD(0xCA); 
+ 537   1        caidat_a_phut: while(tang!=0 && giam!=0 && menu!=0);
+ 538   1        if(tang==0) {
+ 539   2          a_phut++; if(a_phut >= 60) a_phut=0; 
+ 540   2          ghilenhLCD(0xC9); ghiso(a_phut); ghilenhLCD(0xCA);
+ 541   2          delay(300); goto caidat_a_phut;
+ 542   2        }
+ 543   1        if(giam==0) {
+ 544   2          a_phut--; if(a_phut == 0xFF) a_phut=59;
+ 545   2          ghilenhLCD(0xC9); ghiso(a_phut); ghilenhLCD(0xCA);
+ 546   2          delay(300); goto caidat_a_phut;
+ 547   2        }
+ 548   1      
+ 549   1        // CAI DAT NGAY BAO THUC
+ 550   1        while(menu==0); 
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 10  
+
+ 551   1        delay(200);     
+ 552   1        
+ 553   1        ghilenhLCD(0xC1); // dia chi thanh ghi ngay
+ 554   1        caidat_a_ngay: while(tang!=0 && giam!=0 && menu!=0);
+ 555   1        if(tang==0) {
+ 556   2          a_ngay++; 
+ 557   2          if(a_ngay >= 32) a_ngay=0; 
+ 558   2          ghilenhLCD(0xC0); ghiso(a_ngay); ghilenhLCD(0xC1);
+ 559   2          delay(300); goto caidat_a_ngay;
+ 560   2        }
+ 561   1        if(giam==0) {
+ 562   2          a_ngay--; 
+ 563   2          if(a_ngay == 0xFF) a_ngay=31;
+ 564   2          ghilenhLCD(0xC0); ghiso(a_ngay); ghilenhLCD(0xC1);
+ 565   2          delay(300); goto caidat_a_ngay;
+ 566   2        }
+ 567   1      
+ 568   1        // CAI DAT THANG BAO THUC
+ 569   1        while(menu==0); 
+ 570   1        delay(200);     
+ 571   1        
+ 572   1        ghilenhLCD(0xC4); // dia chi thanh ghi thang
+ 573   1        caidat_a_thang: while(tang!=0 && giam!=0 && menu!=0);
+ 574   1        if(tang==0) {
+ 575   2          a_thang++; 
+ 576   2          if(a_thang >= 13) a_thang=0; // FIX: >= (0 la hop le: Hang thang)
+ 577   2          ghilenhLCD(0xC3); ghiso(a_thang); ghilenhLCD(0xC4);
+ 578   2          delay(300); goto caidat_a_thang;
+ 579   2        }
+ 580   1        if(giam==0) {
+ 581   2          a_thang--; 
+ 582   2          if(a_thang == 0xFF) a_thang=12;
+ 583   2          ghilenhLCD(0xC3); ghiso(a_thang); ghilenhLCD(0xC4);
+ 584   2          delay(300); goto caidat_a_thang;
+ 585   2        }
+ 586   1        
+ 587   1        while(menu==0); 
+ 588   1        delay(200);     
+ 589   1      
+ 590   1          ghilenhLCD(0x0C); 
+ 591   1        
+ 592   1        // save bao thuc vao ds1307
+ 593   1        ghi_dulieu_rtc(0x09, dec_bcd(a_gio));
+ 594   1        ghi_dulieu_rtc(0x0A, dec_bcd(a_phut));
+ 595   1        ghi_dulieu_rtc(0x0B, dec_bcd(a_ngay));
+ 596   1        ghi_dulieu_rtc(0x0C, dec_bcd(a_thang));
+ 597   1        
+ 598   1        ghilenhLCD(1); 
+ 599   1      }
+ 600          
+ 601          /**********************************************************************************/
+ 602            
+ 603          void kiemtra_rtc(void)
+ 604          {
+ 605   1        unsigned char temp;
+ 606   1        unsigned char retry = 50; 
+ 607   1        bit flag_ok = 0;
+ 608   1      
+ 609   1        while(retry--)
+ 610   1        {
+ 611   2          start_rtc();
+ 612   2          gui_rtc(0xd0);
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 11  
+
+ 613   2          gui_rtc(0x08);
+ 614   2          start_rtc();
+ 615   2          gui_rtc(0xd1);
+ 616   2          temp=nhan_rtc();
+ 617   2          stop_rtc();
+ 618   2          
+ 619   2          if(temp == 'c') 
+ 620   2          {
+ 621   3            flag_ok = 1;
+ 622   3            break; 
+ 623   3          }
+ 624   2          delay(10); 
+ 625   2        }
+ 626   1      
+ 627   1        if(flag_ok == 0)   
+ 628   1        {              
+ 629   2          giatrikhoitao_rtc[0]=0x50;
+ 630   2          giatrikhoitao_rtc[1]=0x59;
+ 631   2          giatrikhoitao_rtc[2]=0x09;
+ 632   2          giatrikhoitao_rtc[3]=0x04;
+ 633   2          giatrikhoitao_rtc[4]=0x04;
+ 634   2          giatrikhoitao_rtc[5]=0x05;
+ 635   2          giatrikhoitao_rtc[6]=0x11;
+ 636   2          giatrikhoitao_rtc[7]=0x00;
+ 637   2          giatrikhoitao_rtc[8]='c';
+ 638   2          ghivaoDS1307();
+ 639   2          
+ 640   2      // gtri mac dinh
+ 641   2          ghi_dulieu_rtc(0x09, dec_bcd(0)); 
+ 642   2          ghi_dulieu_rtc(0x0A, dec_bcd(0)); 
+ 643   2          ghi_dulieu_rtc(0x0B, dec_bcd(0)); 
+ 644   2          ghi_dulieu_rtc(0x0C, dec_bcd(0)); 
+ 645   2        }
+ 646   1        //doc gtri tu ds1307
+ 647   1        a_gio   = bcd_dec(docdulieu(0x09));
+ 648   1        a_phut  = bcd_dec(docdulieu(0x0A));
+ 649   1        a_ngay  = bcd_dec(docdulieu(0x0B));
+ 650   1        a_thang = bcd_dec(docdulieu(0x0C));
+ 651   1      }                               
+ 652          void  doccacdulieu(void){   int i;
+ 653   1                                  for(i=0;i<=6;i++){docdulieu(i);}   }
+ 654          
+ 655          //////////////////////////////////////////////////////////////////////////////
+ 656          
+ 657          bit co=0;
+ 658          void caidatco() interrupt 0     //ngat ngoai 0 thi co =1
+ 659          {
+ 660   1        co=1;
+ 661   1      }
+ 662          
+ 663          void main()
+ 664          {   
+ 665   1        unsigned char c_giay, c_phut, c_gio, c_ngay, c_thang;
+ 666   1        unsigned char i; 
+ 667   1        delay(500); 
+ 668   1        sda = 1; 
+ 669   1        for(i=0; i<9; i++) 
+ 670   1        {
+ 671   2          scl = 0;
+ 672   2          delay(2); 
+ 673   2          scl = 1;
+ 674   2          delay(2);
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 12  
+
+ 675   2        }
+ 676   1        scl = 0;
+ 677   1        
+ 678   1        // Khoi tao coi chip
+ 679   1        buzzer = 0; 
+ 680   1      
+ 681   1        khoitaoLCD();
+ 682   1        ghilenhLCD(1);
+ 683   1          ghilenhLCD(0x80);
+ 684   1        ghilenhLCD(0xc0);
+ 685   1        ghi_chuoi("----VOLTAGE----");
+ 686   1        delay(2000);
+ 687   1        ghilenhLCD(1);
+ 688   1        
+ 689   1        kiemtra_rtc(); 
+ 690   1        
+ 691   1        IE=0x81;
+ 692   1        doccacdulieu();
+ 693   1        
+ 694   1        while(1)
+ 695   1        {   
+ 696   2          doccacdulieu();
+ 697   2          hienthi_rtc();
+ 698   2          
+ 699   2          // Doc thoi gian
+ 700   2          c_giay = bcd_dec(docdulieu(0) & 0x7f);
+ 701   2          c_phut = bcd_dec(docdulieu(1));
+ 702   2          c_gio  = bcd_dec(docdulieu(2) & 0x3f);
+ 703   2          c_ngay = bcd_dec(docdulieu(4));
+ 704   2          c_thang = bcd_dec(docdulieu(5));
+ 705   2      
+ 706   2          //check bao thuc
+ 707   2          if(c_gio == a_gio && c_phut == a_phut)
+ 708   2          {
+ 709   3            bit bat_bao_thuc = 0;
+ 710   3            
+ 711   3            if(a_ngay == 0 && a_thang == 0) 
+ 712   3            {
+ 713   4              bat_bao_thuc = 1;
+ 714   4            }
+ 715   3            else if(a_thang == 0)
+ 716   3            {
+ 717   4              if(c_ngay == a_ngay) bat_bao_thuc = 1;
+ 718   4            }
+ 719   3            else if(a_ngay == 0)
+ 720   3            {
+ 721   4              if(c_thang == a_thang) bat_bao_thuc = 1;
+ 722   4            }
+ 723   3            else 
+ 724   3            {
+ 725   4              if(c_ngay == a_ngay && c_thang == a_thang) bat_bao_thuc = 1;
+ 726   4            }
+ 727   3      
+ 728   3            if(bat_bao_thuc == 1 && c_giay == 0) 
+ 729   3            {
+ 730   4              ghilenhLCD(0x01); 
+ 731   4              ghilenhLCD(0x80);
+ 732   4              ghi_chuoi("!!! BAO THUC !!!");
+ 733   4              ghilenhLCD(0xC0);
+ 734   4              ghi_chuoi("NHAN NUT DE TAT");
+ 735   4              
+ 736   4              while(menu!=0 && tang!=0 && giam!=0)
+C51 COMPILER V9.60.7.0   MAIN                                                              12/26/2025 19:08:40 PAGE 13  
+
+ 737   4              {
+ 738   5              
+ 739   5                buzzer = 1; 
+ 740   5                delay(100);
+ 741   5                if(menu==0 || tang==0 || giam==0) break;
+ 742   5                
+ 743   5                buzzer = 0; 
+ 744   5                delay(100);
+ 745   5                if(menu==0 || tang==0 || giam==0) break;
+ 746   5              }
+ 747   4              
+ 748   4              buzzer = 0;
+ 749   4              while(menu==0 || tang==0 || giam==0); 
+ 750   4              ghilenhLCD(0x01);
+ 751   4              delay(1000); 
+ 752   4            }
+ 753   3          }
+ 754   2      
+ 755   2          if(co==1)  
+ 756   2          { 
+ 757   3            buzzer = 1; delay(100); buzzer = 0;
+ 758   3            caidat_rtc();
+ 759   3            co=0;   
+ 760   3          }
+ 761   2          
+ 762   2          if(tang==0 && giam==0)
+ 763   2          {
+ 764   3            delay(1000); 
+ 765   3            if(tang==0 && giam==0) 
+ 766   3            {
+ 767   4              while(tang==0 || giam==0);
+ 768   4              buzzer = 1; delay(100); buzzer = 0;
+ 769   4              caidat_baothuc();
+ 770   4              co = 0; 
+ 771   4            }
+ 772   3          }
+ 773   2        }
+ 774   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   2427    ----
+   CONSTANT SIZE    =    167    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     63      14
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =      1       2
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
